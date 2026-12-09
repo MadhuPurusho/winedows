@@ -127,7 +127,8 @@ struct OperationStatus: View {
 
     var body: some View {
         if launcher.isRunning {
-            ProgressView().controlSize(.small).accessibilityLabel("Wine is running")
+            ProgressView().controlSize(.small)
+                .accessibilityLabel(launcher.isInstallingWine ? "Wine is installing" : "Wine is running")
         }
         Text(launcher.winetricksProgress ?? launcher.status)
             .font(.callout)
@@ -137,8 +138,12 @@ struct OperationStatus: View {
         if let log = launcher.log {
             Button("Show Log") { NSWorkspace.shared.activateFileViewerSelecting([log]) }
         }
-        Button("Stop Bottle", role: .destructive, action: launcher.stopBottle)
-            .disabled(!launcher.canStop)
-            .help("Force quit Windows apps and installers in this bottle.")
+        if launcher.isInstallingWine {
+            Button("Cancel Install", action: launcher.cancelWineInstall)
+        } else {
+            Button("Stop Bottle", role: .destructive, action: launcher.stopBottle)
+                .disabled(!launcher.canStop)
+                .help("Force quit Windows apps and installers in this bottle.")
+        }
     }
 }

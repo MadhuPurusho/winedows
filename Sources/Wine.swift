@@ -14,7 +14,8 @@ struct WineRuntime: Identifiable {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let locations = [Bundle.main.bundleURL.deletingLastPathComponent(),
                          URL(fileURLWithPath: "/Applications", isDirectory: true),
-                         home.appendingPathComponent("Applications", isDirectory: true)]
+                         home.appendingPathComponent("Applications", isDirectory: true),
+                         WineInstaller.directory]
         let commands = ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"].flatMap { directory in
             loaders.compactMap { name in resolve(URL(fileURLWithPath: "\(directory)/\(name)")) }
         }

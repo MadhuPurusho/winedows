@@ -4,7 +4,9 @@ Wine Translator is a native macOS launcher for Windows `.exe` files. It uses an 
 
 ## Open and use the app
 
-Open `build/Wine Translator.app` in Finder. The launcher looks for Wine beside the launcher, in Applications, and in the standard Homebrew and MacPorts locations.
+Download the disk image from [GitHub Releases](https://github.com/MadhuPurusho/winedows/releases) and drag **Wine Translator** into **Applications**. This preview is ad hoc signed and has no Apple notarization. [Apple’s guidance for opening apps](https://support.apple.com/en-us/102445)
+
+Open Wine Translator, then use **Add Wine > Install Wine 11.23** for a first setup. The app fetches the publisher’s release and checks its SHA-256 before unpacking it. The runtime download is about 215 MiB. Wine 11.23 requires [Rosetta](https://support.apple.com/en-us/102527) on Apple silicon. [Wine 11.23 release](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.23)
 
 1. Choose or drop a Windows `.exe` file.
 2. Select an existing bottle, or choose **New > Bottle for This EXE…** to give the program its own bottle.
@@ -20,7 +22,7 @@ Use **Stop Bottle** to force quit a stuck app, dismiss a lingering error window,
 
 Select a bottle and use **Wine Version** to choose an installed runtime. The choice is saved for that bottle and applies to EXEs, `winecfg`, and Winetricks. Choose **Default** to return to the launcher's usual runtime. Close all Windows apps in the bottle before switching versions.
 
-The picker also looks beside that bottle's saved EXEs and in their `Wine Runtime` folders. Use **Add…** to register a Wine `.app` or a `wine` or `wine64` executable from another location. Added versions are available to other bottles too.
+The picker also looks beside that bottle's saved EXEs and in their `Wine Runtime` folders. Use **Add Wine > Choose Installed Version…** to register a Wine `.app` or a `wine` or `wine64` executable from another location. Added versions are available to other bottles too.
 
 ## Configure a bottle
 
@@ -35,12 +37,12 @@ Winetricks may download and run more than one installer for a recipe. The status
 
 ## Build from source
 
-On an Apple silicon Mac with macOS 14 or later and Apple's Command Line Tools, run `./build.sh` from the project directory. It creates a locally signed app under `build/`. The script also builds for Intel when run on an Intel Mac, but this version targets Apple silicon.
+On an Apple silicon Mac with macOS 14 or later and Apple's Command Line Tools, run `./build.sh` to build the app under `build/`, or run `./package.sh` to produce a disk image and SHA-256 checksum. The app is signed ad hoc by default. To use a local Apple code signing identity, set `WINE_TRANSLATOR_SIGNING_IDENTITY` in your shell.
 
-Wine is a separate runtime. For a fresh setup, get a macOS build from the [Wine macOS releases](https://github.com/Gcenx/macOS_Wine_builds/releases), extract its `.app` beside the launcher or in Applications, then choose it in the launcher. Intel Wine builds on Apple silicon require [Rosetta](https://support.apple.com/en-us/102527). Some release archives require GStreamer separately. Check the release notes for the build you select. The Wine 11.21 development archive includes it. [Wine 11.21 release notes](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.21)
+The disk image contains the launcher. Wine, Winetricks, and Windows dependencies are installed separately. For a manual Wine setup, get a macOS `.app` from the [Wine macOS releases](https://github.com/Gcenx/macOS_Wine_builds/releases) and choose it in the launcher. Check the package’s release notes for dependencies.
 
 ## Data and compatibility
 
-The launcher stores bottles and their logs under `~/Library/Application Support/Wine Translator/Bottles`. Each `Prefix` folder contains Wine's Windows files and settings. The neighboring `Bottle.json` stores saved EXE paths, synchronization settings, and requirements. A bottle shares the permissions of your macOS user account. Run software from sources you trust.
+The launcher stores runtime downloads, bottles, and logs under `~/Library/Application Support/Wine Translator`. Each `Prefix` folder contains Wine’s Windows files and settings. The neighboring `Bottle.json` stores saved EXE paths, synchronization settings, and requirements. These files stay outside the app bundle and release image. A bottle shares the permissions of your macOS user account. Run software from sources you trust.
 
 Compatibility depends on the chosen Wine build and Windows program. Programs that require Windows drivers, some anti-cheat systems, or graphics features missing from Wine may fail. This version provides local launches and bottle management. It uses the selected runtime as provided, including any graphics and media support included with that runtime.

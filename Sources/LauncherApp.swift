@@ -61,12 +61,13 @@ struct LauncherView: View {
                         }
                         .help(launcher.runtime?.location.path ?? "Select a Wine version for this bottle.")
                         .disabled(launcher.settings == nil)
-                        if launcher.runtime == nil {
-                            Link("Get Wine", destination: URL(string: "https://github.com/Gcenx/macOS_Wine_builds/releases")!)
+                        Menu("Add Wine") {
+                            Button("Install Wine \(WineInstaller.version)", action: launcher.installWine)
+                            Button("Choose Installed Version…", action: launcher.chooseRuntime)
+                            Link("Browse Wine Releases…", destination: URL(string: "https://github.com/Gcenx/macOS_Wine_builds/releases")!)
                         }
-                        Button("Add…", action: launcher.chooseRuntime)
-                            .accessibilityLabel("Add Wine version")
-                            .disabled(launcher.settings == nil)
+                        .fixedSize()
+                        .disabled(launcher.settings == nil)
                     }
                     Divider()
                     HStack(spacing: 12) {
@@ -189,6 +190,7 @@ final class Launcher {
     private let store = BottleStore()
     private var child: Process?
     private var stopper: Process?
+    private var wineInstall: Task<Void, Never>?
     private var interruptedChild = false
     @ObservationIgnored private var progressTask: Task<Void, Never>?
 
@@ -204,13 +206,16 @@ final class Launcher {
     private(set) var winetricksProgress: String?
     var failed = false
     var log: URL?
-    var isRunning: Bool { child != nil || stopper != nil }
+    var isInstallingWine: Bool { wineInstall != nil }
+    var isRunning: Bool { child != nil || stopper != nil || isInstallingWine }
     var program: URL? {
         chosenProgram ?? (selectedSavedPath ?? settings?.programs.first).map { URL(fileURLWithPath: $0) }
     }
     var canConfigure: Bool { settings != nil && runtime != nil && !isRunning }
     var canRun: Bool { program != nil && canConfigure }
-    var canStop: Bool { runtime != nil && stopper == nil && !interruptedChild && (child != nil || hasPrefix) }
+    var canStop: Bool {
+        runtime != nil && stopper == nil && !isInstallingWine && !interruptedChild && (child != nil || hasPrefix)
+    }
     private var prefix: URL { BottleStore.prefix(in: store.folder(selectedBottle)) }
     private var hasPrefix: Bool { !selectedBottle.isEmpty && FileManager.default.fileExists(atPath: prefix.path) }
     var windowsDrive: URL { prefix.appendingPathComponent("drive_c", isDirectory: true) }
@@ -270,6 +275,34 @@ final class Launcher {
             return
         }
         saveWineVersion(resolved)
+    }
+
+    func installWine() {
+        guard settings != nil, !isRunning else { return }
+        failed = false
+        status = "Installing Wine \(WineInstaller.version) from GitHub…"
+        wineInstall = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.wineInstall = nil }
+            let install = Task.detached(priority: .utility) { try await WineInstaller.install() }
+            do {
+                let location = try await withTaskCancellationHandler(operation: {
+                    try await install.value
+                }, onCancel: { install.cancel() })
+                guard let runtime = WineRuntime.resolve(location) else { throw LauncherError.invalidRuntime }
+                self.saveWineVersion(runtime)
+            } catch {
+                if Task.isCancelled {
+                    self.status = "Wine installation canceled."
+                } else {
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    func cancelWineInstall() {
+        wineInstall?.cancel()
     }
 
     func selectWineVersion(_ path: String?) {
@@ -580,7 +613,7 @@ final class Launcher {
                 failed = true
                 status = "The saved Wine version is unavailable. Choose another version."
             } else {
-                status = "Choose a Wine version to enable launching."
+                status = "Use Add Wine to install or select a runtime."
             }
         } else {
             status = program == nil ? "Choose a Windows EXE to get started." : "Ready to run."
