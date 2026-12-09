@@ -2,10 +2,12 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+private let appName = "winedows"
+
 @main
 struct LauncherApp: App {
     var body: some Scene {
-        Window("Wine Translator", id: "launcher") {
+        Window(appName, id: "launcher") {
             LauncherView()
                 .frame(minWidth: 540, minHeight: 470)
         }
@@ -26,14 +28,13 @@ struct LauncherView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 14) {
-                    Image(systemName: "macwindow.badge.plus")
-                        .font(.system(size: 26, weight: .medium))
-                        .foregroundStyle(accent)
-                        .frame(width: 54, height: 54)
-                        .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 14))
+                    Image(nsImage: NSApplication.shared.applicationIconImage)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 60, height: 60)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Wine Translator").font(.title.bold())
+                        Text(appName).font(.title.bold())
                         Text("Run Windows programs on your Mac.").foregroundStyle(.secondary)
                     }
                 }

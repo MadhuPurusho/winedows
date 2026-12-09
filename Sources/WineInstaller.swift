@@ -7,8 +7,7 @@ enum WineInstaller {
     private static let checksum = "65b8b5c9a3efce2c9048e3f1210d2e16800266fd641b4ed608a74332fad23a40"
 
     static var directory: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Wine Translator/Runtimes", isDirectory: true)
+        AppData.directory.appendingPathComponent("Runtimes", isDirectory: true)
     }
 
     static var installedLocation: URL {

@@ -256,12 +256,26 @@ struct Requirement: Codable, Identifiable {
     }
 }
 
+enum AppData {
+    static let directory: URL = {
+        let support = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
+        let current = support.appendingPathComponent("winedows", isDirectory: true)
+        let legacy = support.appendingPathComponent("Wine Translator", isDirectory: true)
+        // Existing bottles may refer to their original locations through absolute EXE paths.
+        if !FileManager.default.fileExists(atPath: current.path),
+           (try? legacy.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            return legacy
+        }
+        return current
+    }()
+}
+
 struct BottleStore {
     let root: URL
 
     init() {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        root = home.appendingPathComponent("Library/Application Support/Wine Translator/Bottles", isDirectory: true)
+        root = AppData.directory.appendingPathComponent("Bottles", isDirectory: true)
     }
 
     func list() throws -> [String] {

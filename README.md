@@ -1,12 +1,12 @@
-# Wine Translator
+# winedows
 
-Wine Translator is a native macOS launcher for Windows `.exe` files. It uses an existing Wine runtime and gives each bottle its own Windows drive and registry.
+winedows is a native macOS launcher for Windows `.exe` files. It uses Wine and gives each bottle its own Windows drive and registry.
 
 ## Open and use the app
 
-Download the disk image from [GitHub Releases](https://github.com/MadhuPurusho/winedows/releases) and drag **Wine Translator** into **Applications**. This preview is ad hoc signed and has no Apple notarization. [Apple’s guidance for opening apps](https://support.apple.com/en-us/102445)
+Open the winedows disk image and drag **winedows** into **Applications**. See [GitHub Releases](https://github.com/MadhuPurusho/winedows/releases) for published builds. The app is ad hoc signed by default. [Apple’s guidance for opening apps](https://support.apple.com/en-us/102445)
 
-Open Wine Translator, then use **Add Wine > Install Wine 11.23** for a first setup. The app fetches the publisher’s release and checks its SHA-256 before unpacking it. The runtime download is about 215 MiB. Wine 11.23 requires [Rosetta](https://support.apple.com/en-us/102527) on Apple silicon. [Wine 11.23 release](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.23)
+Open winedows, then use **Add Wine > Install Wine 11.23** for a first setup. The app fetches the publisher’s release and checks its SHA-256 before unpacking it. The runtime download is about 215 MiB. Wine 11.23 requires [Rosetta](https://support.apple.com/en-us/102527) on Apple silicon. [Wine 11.23 release](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.23)
 
 1. Choose or drop a Windows `.exe` file.
 2. Select an existing bottle, or choose **New > Bottle for This EXE…** to give the program its own bottle.
@@ -37,12 +37,12 @@ Winetricks may download and run more than one installer for a recipe. The status
 
 ## Build from source
 
-On an Apple silicon Mac with macOS 14 or later and Apple's Command Line Tools, run `./build.sh` to build the app under `build/`, or run `./package.sh` to produce a disk image and SHA-256 checksum. The app is signed ad hoc by default. To use a local Apple code signing identity, set `WINE_TRANSLATOR_SIGNING_IDENTITY` in your shell.
+On an Apple silicon Mac with macOS 14 or later and Apple's Command Line Tools, run `./build.sh` to build `build/winedows.app`, or run `./package.sh` to produce a disk image and SHA-256 checksum. To use a local Apple code signing identity, set `WINEDOWS_SIGNING_IDENTITY` in your shell.
 
 The disk image contains the launcher. Wine, Winetricks, and Windows dependencies are installed separately. For a manual Wine setup, get a macOS `.app` from the [Wine macOS releases](https://github.com/Gcenx/macOS_Wine_builds/releases) and choose it in the launcher. Check the package’s release notes for dependencies.
 
 ## Data and compatibility
 
-The launcher stores runtime downloads, bottles, and logs under `~/Library/Application Support/Wine Translator`. Each `Prefix` folder contains Wine’s Windows files and settings. The neighboring `Bottle.json` stores saved EXE paths, synchronization settings, and requirements. These files stay outside the app bundle and release image. A bottle shares the permissions of your macOS user account. Run software from sources you trust.
+The launcher stores runtime downloads, bottles, and logs under `~/Library/Application Support/winedows`. Upgrades reuse the previous data folder so existing bottles and saved EXE paths carry over. Each `Prefix` folder contains Wine’s Windows files and settings. The neighboring `Bottle.json` stores saved EXE paths, synchronization settings, and requirements. These files stay outside the app bundle and release image. A bottle shares the permissions of your macOS user account. Run software from sources you trust.
 
 Compatibility depends on the chosen Wine build and Windows program. Programs that require Windows drivers, some anti-cheat systems, or graphics features missing from Wine may fail. This version provides local launches and bottle management. It uses the selected runtime as provided, including any graphics and media support included with that runtime.
