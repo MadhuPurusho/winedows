@@ -9,180 +9,10 @@ struct LauncherApp: App {
     var body: some Scene {
         Window(appName, id: "launcher") {
             LauncherView()
-                .frame(minWidth: 540, minHeight: 470)
+                .frame(minWidth: 790, minHeight: 560)
         }
-        .defaultSize(width: 610, height: 500)
-    }
-}
-
-struct LauncherView: View {
-    @State private var launcher = Launcher()
-    @State private var isDropTarget = false
-    @State private var isNamingBottle = false
-    @State private var isShowingSettings = false
-    @State private var newBottleName = ""
-    @State private var bottleProgram: URL?
-    private let accent = Color(red: 0.57, green: 0.26, blue: 0.46)
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                HStack(spacing: 14) {
-                    Image(nsImage: NSApplication.shared.applicationIconImage)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: 60, height: 60)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(appName).font(.title.bold())
-                        Text("Run Windows programs on your Mac.").foregroundStyle(.secondary)
-                    }
-                }
-
-                filePicker
-
-                VStack(alignment: .leading, spacing: 13) {
-                    HStack(spacing: 12) {
-                        Picker(selection: Binding(
-                            get: { launcher.settings?.wineLocation },
-                            set: { launcher.selectWineVersion($0) }
-                        )) {
-                            Text(launcher.defaultRuntime.map { "Default (\($0.name))" } ?? "Default")
-                                .tag(nil as String?)
-                            ForEach(launcher.wineVersions) { version in
-                                Text(launcher.wineVersionLabel(version))
-                                    .tag(Optional(version.id))
-                            }
-                            if let path = launcher.settings?.wineLocation, launcher.runtime == nil {
-                                Text("Saved version unavailable").tag(Optional(path))
-                            }
-                        } label: {
-                            Label("Wine Version", systemImage: "gearshape")
-                                .frame(width: 112, alignment: .leading)
-                        }
-                        .help(launcher.runtime?.location.path ?? "Select a Wine version for this bottle.")
-                        .disabled(launcher.settings == nil)
-                        Menu("Add Wine") {
-                            Button("Install Wine \(WineInstaller.version)", action: launcher.installWine)
-                            Button("Choose Installed Version…", action: launcher.chooseRuntime)
-                            Link("Browse Wine Releases…", destination: URL(string: "https://github.com/Gcenx/macOS_Wine_builds/releases")!)
-                        }
-                        .fixedSize()
-                        .disabled(launcher.settings == nil)
-                    }
-                    Divider()
-                    HStack(spacing: 12) {
-                        Picker(selection: Binding(get: { launcher.selectedBottle }, set: { launcher.selectBottle($0) })) {
-                            if launcher.bottles.isEmpty { Text("No bottles").tag("") }
-                            ForEach(launcher.bottles, id: \.self) { Text($0).tag($0) }
-                        } label: {
-                            Label("Bottle", systemImage: "externaldrive")
-                                .frame(width: 112, alignment: .leading)
-                        }
-                        .help("A bottle holds a Windows drive and settings. Use the same bottle for an installer and its app.")
-                        Menu("New") {
-                            Button("Empty Bottle…") { nameBottle(for: nil) }
-                            Button("Bottle for This EXE…") { nameBottle(for: launcher.program) }
-                                .disabled(launcher.program == nil)
-                        }
-                        .fixedSize()
-                        Button("Settings…") {
-                            isShowingSettings = true
-                        }
-                        .disabled(launcher.settings == nil)
-                        Button {
-                            NSWorkspace.shared.open(launcher.windowsDrive)
-                        } label: {
-                            Image(systemName: "folder")
-                        }
-                        .accessibilityLabel("Open C drive")
-                        .help("Open C: Drive")
-                        .disabled(!launcher.hasWindowsDrive)
-                    }
-                }
-                .padding(14)
-                .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
-                .disabled(launcher.isRunning)
-
-                HStack(alignment: .center, spacing: 12) {
-                    OperationStatus(launcher: launcher)
-                    Button(action: launcher.run) {
-                        Label("Run EXE", systemImage: "play.fill")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!launcher.canRun)
-                }
-            }
-            .padding(24)
-        }
-        .tint(accent)
-        .alert("New Bottle", isPresented: $isNamingBottle) {
-            TextField("Name", text: $newBottleName)
-            Button("Cancel", role: .cancel) {}
-            Button("Create") { launcher.createBottle(newBottleName, for: bottleProgram) }
-        } message: {
-            Text("Give this Windows environment a name.")
-        }
-        .sheet(isPresented: $isShowingSettings) {
-            BottleSettingsView(launcher: launcher)
-        }
-    }
-
-    private func nameBottle(for program: URL?) {
-        bottleProgram = program
-        newBottleName = program.map(launcher.suggestBottleName) ?? ""
-        isNamingBottle = true
-    }
-
-    private var filePicker: some View {
-        HStack(spacing: 14) {
-            Image(systemName: launcher.program == nil ? "arrow.down.document" : "doc.fill")
-                .font(.system(size: 24))
-                .foregroundStyle(accent)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(launcher.program?.lastPathComponent ?? "Drop a Windows EXE here")
-                    .font(.headline)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(launcher.program?.deletingLastPathComponent().path ?? "Choose an installer or a standalone program.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 7) {
-                Button("Choose EXE…", action: launcher.chooseProgram)
-                    .keyboardShortcut("o")
-                if let programs = launcher.settings?.programs, !programs.isEmpty {
-                    Menu("Saved EXEs") {
-                        ForEach(programs, id: \.self) { path in
-                            Button(path) { launcher.selectSavedProgram(path) }
-                        }
-                        if let path = launcher.program?.path, programs.contains(path) {
-                            Divider()
-                            Button("Forget Selected Path") { launcher.forgetProgram(path) }
-                        }
-                    }
-                    .fixedSize()
-                }
-            }
-        }
-        .padding(18)
-        .frame(minHeight: 105)
-        .background(accent.opacity(isDropTarget ? 0.18 : 0.07), in: RoundedRectangle(cornerRadius: 14))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(accent.opacity(isDropTarget ? 0.8 : 0.38), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                .allowsHitTesting(false)
-        }
-        .dropDestination(for: URL.self) { urls, _ in
-            guard !launcher.isRunning, urls.count == 1, let url = urls.first else { return false }
-            return launcher.selectProgram(url)
-        } isTargeted: { isDropTarget = $0 }
-        .disabled(launcher.isRunning)
+        .defaultSize(width: 1080, height: 720)
+        .windowStyle(.hiddenTitleBar)
     }
 }
 
@@ -201,8 +31,10 @@ final class Launcher {
     private var chosenProgram: URL?
     private var selectedSavedPath: String?
     private(set) var settings: BottleSettings?
-    private(set) var bottles: [String] = []
-    private(set) var selectedBottle = ""
+    private(set) var bottles: [Bottle] = []
+    private(set) var selectedBottleID = ""
+    var currentBottle: Bottle? { bottles.first { $0.id == selectedBottleID } }
+    private(set) var libraryRevision = 0
     var status = "Choose a Windows EXE to get started."
     private(set) var winetricksProgress: String?
     var failed = false
@@ -217,17 +49,31 @@ final class Launcher {
     var canStop: Bool {
         runtime != nil && stopper == nil && !isInstallingWine && !interruptedChild && (child != nil || hasPrefix)
     }
-    private var prefix: URL { BottleStore.prefix(in: store.folder(selectedBottle)) }
-    private var hasPrefix: Bool { !selectedBottle.isEmpty && FileManager.default.fileExists(atPath: prefix.path) }
+    private var prefix: URL { BottleStore.prefix(in: store.folder(selectedBottleID)) }
+    private var hasPrefix: Bool { !selectedBottleID.isEmpty && FileManager.default.fileExists(atPath: prefix.path) }
     var windowsDrive: URL { prefix.appendingPathComponent("drive_c", isDirectory: true) }
-    var hasWindowsDrive: Bool { !selectedBottle.isEmpty && FileManager.default.fileExists(atPath: windowsDrive.path) }
+    var hasWindowsDrive: Bool { !selectedBottleID.isEmpty && FileManager.default.fileExists(atPath: windowsDrive.path) }
+
+    func refreshLibrary() {
+        guard !isRunning else { return }
+        do {
+            bottles = try store.list()
+            if bottles.isEmpty { bottles = [try store.create("Default")] }
+            if let currentBottle {
+                settings?.displayName = currentBottle.name == currentBottle.id ? nil : currentBottle.name
+            } else {
+                selectBottle(bottles[0].id)
+            }
+            libraryRevision += 1
+        } catch { showError(error) }
+    }
 
     init() {
         do {
             bottles = try store.list()
             if bottles.isEmpty { bottles = [try store.create("Default")] }
             let previous = UserDefaults.standard.string(forKey: "SelectedBottle") ?? ""
-            selectBottle(bottles.contains(previous) ? previous : bottles[0])
+            selectBottle(bottles.contains { $0.id == previous } ? previous : bottles[0].id)
         } catch { showError(error) }
     }
 
@@ -361,14 +207,14 @@ final class Launcher {
             .filter { seen.insert($0.id).inserted }
     }
 
-    func selectBottle(_ name: String) {
-        guard bottles.contains(name), !isRunning else { return }
-        selectedBottle = name
+    func selectBottle(_ id: String) {
+        guard !isRunning, bottles.contains(where: { $0.id == id }) else { return }
+        selectedBottleID = id
         selectedSavedPath = nil
         log = nil
-        UserDefaults.standard.set(name, forKey: "SelectedBottle")
+        UserDefaults.standard.set(id, forKey: "SelectedBottle")
         do {
-            settings = try store.load(name)
+            settings = try store.load(id)
             refreshWineVersions()
             updateReadyStatus()
         } catch {
@@ -387,7 +233,7 @@ final class Launcher {
         if base.isEmpty { base = "Windows App" }
         var name = base
         var number = 2
-        while bottles.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+        while bottles.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
             name = "\(base) \(number)"
             number += 1
         }
@@ -398,13 +244,27 @@ final class Launcher {
         do {
             let created = try store.create(name)
             bottles = try store.list()
-            selectBottle(created)
+            libraryRevision += 1
+            selectBottle(created.id)
             if let file {
                 guard updateSettings({ $0.programs = [file.path] }) else { return }
                 chosenProgram = nil
                 refreshWineVersions()
             }
-            status = "Bottle “\(created)” created."
+            status = "Bottle “\(created.name)” created."
+        } catch { showError(error) }
+    }
+
+    func renameBottle(_ id: String, to name: String) {
+        guard !isRunning, let index = bottles.firstIndex(where: { $0.id == id }) else { return }
+        do {
+            let (bottle, renamedSettings) = try store.rename(id, to: name)
+            bottles[index] = bottle
+            bottles.sort(by: Bottle.byName)
+            if selectedBottleID == id { settings = renamedSettings }
+            libraryRevision += 1
+            failed = false
+            status = "Bottle renamed to “\(bottle.name)”."
         } catch { showError(error) }
     }
 
@@ -489,9 +349,17 @@ final class Launcher {
         start(.exe(program), description: program.lastPathComponent)
     }
 
+    func runSavedProgram(_ path: String, in bottle: String) {
+        guard !isRunning, bottles.contains(where: { $0.id == bottle }) else { return }
+        if selectedBottleID != bottle { selectBottle(bottle) }
+        guard settings?.programs.contains(path) == true else { return }
+        selectSavedProgram(path)
+        run()
+    }
+
     func stopBottle() {
         guard canStop, let runtime else { return }
-        let name = selectedBottle
+        let name = currentBottle?.name ?? selectedBottleID
         do {
             if let child { interruptedChild = try WineRuntime.stopJob(child) }
             stopProgress()
@@ -502,7 +370,7 @@ final class Launcher {
                 return
             }
             let stoppedJob = interruptedChild
-            stopper = try runtime.stop(store.folder(name)) { [weak self] code, signaled in
+            stopper = try runtime.stop(store.folder(selectedBottleID)) { [weak self] code, signaled in
                 Task { @MainActor in
                     guard let self else { return }
                     self.stopper = nil
@@ -522,7 +390,7 @@ final class Launcher {
 
     private func start(_ command: WineCommand, description: String, requirementID: UUID? = nil) {
         guard canConfigure, let runtime, let sync = settings?.sync else { return }
-        let bottle = store.folder(selectedBottle)
+        let bottle = store.folder(selectedBottleID)
         let logs = bottle.appendingPathComponent("Logs", isDirectory: true)
         let nextLog = logs.appendingPathComponent("\(Date.now.formatted(.iso8601.year().month().day()))-\(UUID().uuidString).log")
         do {
@@ -531,6 +399,7 @@ final class Launcher {
                 Task { @MainActor in
                     guard let self else { return }
                     self.child = nil
+                    self.libraryRevision += 1
                     let interrupted = self.interruptedChild
                     self.interruptedChild = false
                     self.stopProgress()
@@ -590,8 +459,10 @@ final class Launcher {
         guard var copy = settings, child == nil else { return false }
         change(&copy)
         do {
-            try store.save(copy, in: selectedBottle)
+            let programsChanged = settings?.programs != copy.programs
+            try store.save(copy, in: selectedBottleID)
             settings = copy
+            if programsChanged { libraryRevision += 1 }
             return true
         } catch {
             showError(error)

@@ -201,6 +201,7 @@ struct BottleSettings: Codable {
     var sync: WineSync = .standard
     var requirements: [Requirement] = []
     var wineLocation: String?
+    var displayName: String?
 }
 
 struct Requirement: Codable, Identifiable {
@@ -271,6 +272,15 @@ enum AppData {
     }()
 }
 
+struct Bottle: Identifiable {
+    let id: String
+    let name: String
+
+    static func byName(_ lhs: Bottle, _ rhs: Bottle) -> Bool {
+        lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+    }
+}
+
 struct BottleStore {
     let root: URL
 
@@ -278,7 +288,7 @@ struct BottleStore {
         root = AppData.directory.appendingPathComponent("Bottles", isDirectory: true)
     }
 
-    func list() throws -> [String] {
+    func list() throws -> [Bottle] {
         let files = FileManager.default
         try files.createDirectory(at: root, withIntermediateDirectories: true)
         return try files.contentsOfDirectory(at: root,
@@ -288,48 +298,80 @@ struct BottleStore {
                 let values = try $0.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
                 return values.isDirectory == true && values.isSymbolicLink != true
             }
-            .map(\.lastPathComponent)
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .map { url in
+                let id = url.lastPathComponent
+                return Bottle(id: id, name: (try? load(id))?.displayName ?? id)
+            }
+            .sorted(by: Bottle.byName)
     }
 
-    func create(_ input: String) throws -> String {
+    func create(_ input: String) throws -> Bottle {
+        let name = try validatedName(input, among: list())
+        let files = FileManager.default
+        let id = files.fileExists(atPath: folder(name).path) ? UUID().uuidString : name
+        let directory = folder(id)
+        try files.createDirectory(at: directory, withIntermediateDirectories: false)
+        if id != name {
+            do {
+                try save(BottleSettings(displayName: name), in: id)
+            } catch {
+                _ = rmdir(directory.path)
+                throw error
+            }
+        }
+        return Bottle(id: id, name: name)
+    }
+
+    func rename(_ id: String, to input: String) throws -> (Bottle, BottleSettings) {
+        let bottles = try list()
+        guard let current = bottles.first(where: { $0.id == id }) else { throw CocoaError(.fileNoSuchFile) }
+        let name = try validatedName(input, among: bottles.filter { $0.id != id })
+        var settings = try load(id)
+        if name != current.name {
+            // Keep the prefix path stable for Wine and saved absolute paths.
+            settings.displayName = name == id ? nil : name
+            try save(settings, in: id)
+        }
+        return (Bottle(id: id, name: name), settings)
+    }
+
+    private func validatedName(_ input: String, among bottles: [Bottle]) throws -> String {
         let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !name.hasPrefix("."), name.utf8.count <= 100,
               name.rangeOfCharacter(from: CharacterSet(charactersIn: "/:\\").union(.controlCharacters)) == nil else {
             throw LauncherError.invalidBottleName
         }
-        guard try !list().contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else {
+        guard !bottles.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
             throw LauncherError.duplicateBottle
         }
-        try FileManager.default.createDirectory(at: folder(name), withIntermediateDirectories: false)
         return name
     }
 
-    func folder(_ name: String) -> URL {
-        root.appendingPathComponent(name, isDirectory: true)
+    func folder(_ id: String) -> URL {
+        root.appendingPathComponent(id, isDirectory: true)
     }
 
     static func prefix(in bottle: URL) -> URL {
         bottle.appendingPathComponent("Prefix", isDirectory: true)
     }
 
-    func load(_ name: String) throws -> BottleSettings {
+    func load(_ id: String) throws -> BottleSettings {
         do {
-            let data = try Data(contentsOf: settingsFile(name))
+            let data = try Data(contentsOf: settingsFile(id))
             return try JSONDecoder().decode(BottleSettings.self, from: data)
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             return BottleSettings()
         }
     }
 
-    func save(_ settings: BottleSettings, in name: String) throws {
+    func save(_ settings: BottleSettings, in id: String) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        try encoder.encode(settings).write(to: settingsFile(name), options: .atomic)
+        try encoder.encode(settings).write(to: settingsFile(id), options: .atomic)
     }
 
-    private func settingsFile(_ name: String) -> URL {
-        folder(name).appendingPathComponent("Bottle.json")
+    private func settingsFile(_ id: String) -> URL {
+        folder(id).appendingPathComponent("Bottle.json")
     }
 }
 
@@ -339,7 +381,7 @@ enum LauncherError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidBottleName: "Enter a bottle name under 100 bytes without slashes, colons, or a leading dot."
+        case .invalidBottleName: "Enter a bottle name up to 100 bytes without slashes, colons, or a leading dot."
         case .duplicateBottle: "A bottle already uses that name."
         case .invalidEXE: "Choose a readable Windows .exe file."
         case .invalidRuntime: "Choose a Wine app or the wine or wine64 executable inside a Wine installation."

@@ -8,7 +8,7 @@ struct BottleSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(launcher.selectedBottle).font(.title2.bold())
+            Text(launcher.currentBottle?.name ?? "").font(.title2.bold())
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {

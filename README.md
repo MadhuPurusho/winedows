@@ -9,12 +9,16 @@ Open the winedows disk image and drag **winedows** into **Applications**. See [G
 Open winedows, then use **Add Wine > Install Wine 11.23** for a first setup. The app fetches the publisher’s release and checks its SHA-256 before unpacking it. The runtime download is about 215 MiB. Wine 11.23 requires [Rosetta](https://support.apple.com/en-us/102527) on Apple silicon. [Wine 11.23 release](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.23)
 
 1. Choose or drop a Windows `.exe` file.
-2. Select an existing bottle, or choose **New > Bottle for This EXE…** to give the program its own bottle.
+2. Select an existing bottle in the **Library**, or choose **New Bottle > Bottle for This EXE…** to give the program its own bottle.
 3. Click **Run EXE**. Wine prepares the bottle on its first launch, which can take a moment.
 
-The launcher saves EXE paths in the bottle you run them in. Use **Saved EXEs** to switch between previous programs. If you move an EXE, choose its new location and remove the old path from the saved list.
+The launcher saves EXE paths in the bottle you run them in. Use the play button on a library card to run its most recent available saved EXE, or use **Saved EXEs** in the bottle panel to switch programs. If you move an EXE, choose its new location and remove the old path from the saved list.
 
-Run a program's installer and its dependencies in the same bottle. After installation, use the folder button beside the bottle to open its `C:` drive in Finder. Find the application under `Program Files` or `Program Files (x86)`, then choose its `.exe` in the launcher. Use **Show Log** to locate the latest run's log.
+The library searches Steam, GOG, and the Epic Games Store for cover art using bottle and application names. It caches downloaded covers and falls back to an available Windows application icon. Right-click a card and choose **Refresh Artwork** to retry a lookup.
+
+Right-click a card and choose **Rename Bottle…**, or use the pencil beside the selected bottle. The new name appears in the library and settings while the bottle keeps its existing Windows drive and paths. Use the grid button beside library search to choose **Standard**, **Large**, or **Extra Large**. The app remembers your choice.
+
+Run a program's installer and its dependencies in the same bottle. After installation, use **Open C: Drive** in the bottle panel to find the application in Finder. Find it under `Program Files` or `Program Files (x86)`, then choose its `.exe` in the launcher. Use **Show Log** to locate the latest run's log.
 
 Use **Stop Bottle** to force quit a stuck app, dismiss a lingering error window, or interrupt an installer. It closes all Windows apps in the selected bottle, including any with unsaved work. A dependency install interrupted from the launcher is saved as **Stopped** in App Requirements.
 
